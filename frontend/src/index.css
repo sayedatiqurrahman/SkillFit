@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream-100 text-forest-900 font-sans antialiased;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-forest-600 text-white px-5 py-2.5 rounded-full font-medium text-sm hover:bg-forest-700 transition-colors shadow-soft;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-white text-forest-700 border border-forest-200 px-5 py-2.5 rounded-full font-medium text-sm hover:bg-forest-50 transition-colors;
+  }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 bg-gold-500 text-white px-5 py-2.5 rounded-full font-medium text-sm hover:bg-gold-600 transition-colors;
+  }
+  .card {
+    @apply bg-white rounded-2xl border border-cream-300/60 shadow-soft overflow-hidden;
+  }
+  .section-title {
+    @apply text-3xl md:text-4xl font-display text-forest-800;
+  }
+  .section-sub {
+    @apply text-forest-600/80 mt-2 max-w-xl;
+  }
+}

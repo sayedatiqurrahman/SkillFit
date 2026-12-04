@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider     = "mysql"
+  url          = env("DATABASE_URL")
+  relationMode = "prisma"
+}
+
+model User {
+  id                String             @id @default(cuid()) @db.VarChar(30)
+  name              String             @db.VarChar(80)
+  email             String             @unique @db.VarChar(191)
+  password          String             @db.VarChar(255)
+  phone             String?            @db.VarChar(40)
+  location          String?            @db.VarChar(191)
+  bio               String?            @db.VarChar(500)
+  role              String             @default("user") @db.VarChar(20)
+  timeCredits       Float              @default(0)
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  jobsPosted        Job[]              @relation("JobPoster")
+  jobsHired         Job[]              @relation("JobHiredUser")
+  applications      Application[]
+  skillOffers       SkillOffer[]
+  sessionsAsLearner SessionRequest[]  @relation("SessionLearner")
+  sessionsAsTeacher SessionRequest[]  @relation("SessionTeacher")
+  reviewsWritten    Review[]           @relation("ReviewReviewer")
+  reviewsReceived   Review[]           @relation("ReviewReviewee")
+  creditTransactions CreditTransaction[]
+
+  @@map("users")
+}
+
+model Category {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  slug      String   @unique @db.VarChar(100)
+  nameEn    String   @db.VarChar(191)
+  nameBn    String   @db.VarChar(191)
+  descEn    String?  @db.Text
+  descBn    String?  @db.Text
+  icon      String?  @db.VarChar(100)
+  color     String?  @db.VarChar(100)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("categories")
+}
+
+model Job {
+  id               String        @id @default(cuid()) @db.VarChar(30)
+  title            String        @db.VarChar(140)
+  titleBn          String?       @db.VarChar(200)
+  description      String        @db.Text
+  descriptionBn    String?       @db.Text
+  category         String        @db.VarChar(100)
+  type             String        @default("Quick Job") @db.VarChar(30)
+  location         String        @db.VarChar(191)
+  city             String?       @db.VarChar(191)
+  budgetMin        Float?
+  budgetMax        Float?
+  tag              String?       @db.VarChar(30)
+  status           String        @default("open") @db.VarChar(30)
+  postedById       String        @db.VarChar(30)
+  hiredUserId      String?       @db.VarChar(30)
+  applicationsCount Int          @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  postedBy         User          @relation("JobPoster", fields: [postedById], references: [id], onDelete: Cascade)
+  hiredUser        User?         @relation("JobHiredUser", fields: [hiredUserId], references: [id], onDelete: SetNull)
+  applications     Application[]
+  reviews          Review[]
+
+  @@index([category])
+  @@index([status, createdAt])
+  @@index([postedById])
+  @@index([hiredUserId])
+  @@map("jobs")
+}
+
+model Application {
+  id           String   @id @default(cuid()) @db.VarChar(30)
+  jobId        String   @db.VarChar(30)
+  applicantId  String   @db.VarChar(30)
+  message      String?  @db.VarChar(1000)
+  proposedPrice Float?
+  status       String   @default("pending") @db.VarChar(30)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  job          Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicant    User     @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, applicantId])
+  @@index([applicantId])
+  @@map("applications")
+}
+
+model SkillOffer {
+  id               String           @id @default(cuid()) @db.VarChar(30)
+  userId           String           @db.VarChar(30)
+  category         String           @db.VarChar(100)
+  title            String           @db.VarChar(120)
+  titleBn          String?          @db.VarChar(160)
+  description      String?          @db.Text
+  location         String?          @db.VarChar(191)
+  creditsPerHour   Float            @default(1)
+  ratingAvg        Float            @default(0)
+  ratingCount      Int              @default(0)
+  sessionsCompleted Int             @default(0)
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions         SessionRequest[]
+  reviews          Review[]
+
+  @@index([userId])
+  @@index([category])
+  @@index([isActive])
+  @@map("skill_offers")
+}
+
+model SessionRequest {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  offerId     String   @db.VarChar(30)
+  learnerId   String   @db.VarChar(30)
+  teacherId   String   @db.VarChar(30)
+  message     String?  @db.VarChar(1000)
+  hours       Float    @default(1)
+  credits     Float    @default(0)
+  scheduledAt DateTime?
+  status      String   @default("pending") @db.VarChar(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  offer       SkillOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  learner     User     @relation("SessionLearner", fields: [learnerId], references: [id], onDelete: Cascade)
+  teacher     User     @relation("SessionTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  reviews     Review[]
+  creditTransactions CreditTransaction[]
+
+  @@index([learnerId])
+  @@index([teacherId])
+  @@index([status])
+  @@index([offerId])
+  @@map("session_requests")
+}
+
+model Review {
+  id         String         @id @default(cuid()) @db.VarChar(30)
+  reviewerId String         @db.VarChar(30)
+  revieweeId String         @db.VarChar(30)
+  targetType String         @db.VarChar(20)
+  sessionId  String?        @db.VarChar(30)
+  jobId      String?        @db.VarChar(30)
+  offerId    String?        @db.VarChar(30)
+  rating     Int
+  comment    String?        @db.VarChar(1000)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  reviewer   User           @relation("ReviewReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee   User           @relation("ReviewReviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+  session    SessionRequest? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  job        Job?            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  offer      SkillOffer?     @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewerId, sessionId])
+  @@unique([reviewerId, jobId])
+  @@index([revieweeId])
+  @@index([offerId])
+  @@index([jobId])
+  @@index([sessionId])
+  @@map("reviews")
+}
+
+model CreditTransaction {
+  id          String         @id @default(cuid()) @db.VarChar(30)
+  userId      String         @db.VarChar(30)
+  amount      Float
+  type        String         @db.VarChar(30)
+  reason      String?        @db.VarChar(191)
+  sessionId   String?        @db.VarChar(30)
+  balanceAfter Float
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session     SessionRequest? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@map("credit_transactions")
+}
